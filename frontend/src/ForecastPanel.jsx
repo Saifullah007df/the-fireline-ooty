@@ -1,0 +1,14 @@
+import React,{useState} from 'react';
+
+export default function ForecastPanel({run,step,forecast,loading,error,horizon,setHorizon,onGenerate}){
+ const [cell,setCell]=useState(null);
+ if(!run)return <section className="panel"><h2>Forward forecast</h2><p>Start a run to generate a forecast.</p></section>;
+ const output=forecast?.horizons.find(h=>h.horizon===horizon);
+ const future=new Map((output?.predicted_cells||[]).map(c=>[c.index,c]));
+ const frame=run.frames[step],n=run.inputs.grid_size;
+ return <section className="panel forecast-panel"><div className="forecast-head"><div><h2>Forward forecast <span className="badge">DEMO / EXPERIMENTAL</span></h2><p>Rule-based forecast — no trained AI model</p></div><div><label>Forecast horizon <select value={horizon} onChange={e=>{setHorizon(+e.target.value);setCell(null)}}>{[1,3,6,12].map(h=><option key={h} value={h}>Next {h} step{h>1?'s':''}</option>)}</select></label><button className="primary" onClick={onGenerate}>Generate forecast</button></div></div>
+ {loading&&<p role="status">Calculating forecast…</p>}{error&&<p className="error" role="alert">{error}</p>}
+ {!loading&&!error&&!forecast&&<p>No forecast yet. Choose a horizon or click Generate forecast.</p>}
+ {output&&!loading&&<><div className="forecast-summary"><b>From current Step {forecast.source_step}</b><span>Next {horizon} steps · {output.elapsed_min} min</span><span>{output.predicted_cells.length} future cells · {output.new_burned_area_ha} ha estimated</span></div><div className="gridwrap"><div className="map" style={{gridTemplateColumns:`repeat(${n},1fr)`}}>{frame.cells.map((state,i)=>{const p=future.get(i),label=p?`Forecast cell, risk score ${p.risk_score}`:state;return <button key={i} className={p?'forecast-cell':state} title={`Row ${Math.floor(i/n)+1}, Col ${i%n+1}: ${label}`} onClick={()=>setCell({index:i,state,label,score:p?.risk_score})} aria-label={label}/>} )}</div><div className="side"><h3>Current state + future cells</h3><p>Orange: active fire · Brown: burned · Green: contained · Hatched: unknown · Purple: forecast future burn.</p><p>{cell?`Row ${Math.floor(cell.index/n)+1}, Col ${cell.index%n+1}: ${cell.label}`:'Select a cell for its estimated risk score.'}</p><p>Risk score is a heuristic index from 0 to 1, not a calibrated probability.</p></div></div><div className="forecast-horizons">{forecast.horizons.map(h=><button key={h.horizon} onClick={()=>setHorizon(h.horizon)}>+{h.horizon}: {h.predicted_cells.length} cells</button>)}</div><p><b>Generated:</b> {new Date(forecast.timestamp).toLocaleString()} · <b>Method:</b> {forecast.method}</p><p><b>Inputs:</b> wind {forecast.inputs.wind_direction} {forecast.inputs.wind_speed??'missing'} km/h; fuel {forecast.inputs.fuel??'missing'}; moisture {forecast.inputs.moisture??'missing'}%; slope {forecast.inputs.slope??'missing'}°.</p><p><b>Warnings:</b> {forecast.warnings.join(' ')}</p></>}
+ </section>;
+}

@@ -1,0 +1,31 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!backend/.env.example
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Frontend dependencies and build output
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Local data and generated test/evaluation artifacts
+data/uploads/
+data/reports/
+artifacts/
+playwright-report/
+test-results/
+
+# Local safety copies
+.fireline-backups/
+*~
+*.bak
+*.backup
